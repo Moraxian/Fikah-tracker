@@ -502,6 +502,17 @@
 
     <!-- ==================== TAB 5: BACKUP ==================== -->
     <section id="tab-backup" class="tab-page space-y-3.5">
+      <!-- Status Backup & Peringatan -->
+      <div class="soft-card p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-[#4a2511]">💾 Status Backup Data</h2>
+          <span id="last-backup-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Belum pernah backup</span>
+        </div>
+        <p id="backup-reminder" class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-snug">
+          💡 Disyorkan tekan <strong>Download Backup (JSON)</strong> sekurang-kurangnya seminggu sekali supaya data jualan &amp; resit selamat.
+        </p>
+      </div>
+
       <!-- Tema Warna & Gaya -->
       <div class="soft-card p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -745,15 +756,15 @@
       autoPackDefault: true,
       lastBackup: null,
       flavors: [
-        { id: 'f1', name: 'Belgian Chocolate', sachets: 40, boxCost: 30.00, boxPrice: 40.00, cupPrice: 6.00, min: 10 },
-        { id: 'f2', name: 'Brazilian Coffee', sachets: 20, boxCost: 30.00, boxPrice: 40.00, cupPrice: 6.00, min: 10 },
-        { id: 'f3', name: 'Belgian Mocha', sachets: 20, boxCost: 30.00, boxPrice: 40.00, cupPrice: 6.00, min: 10 },
-        { id: 'f4', name: 'Buttercream Latte', sachets: 20, boxCost: 30.00, boxPrice: 40.00, cupPrice: 6.00, min: 10 }
+        { id: 'f1', name: 'Belgian Chocolate', sachets: 0, boxCost: 30.00, boxPrice: 40.00, cupPrice: 6.00, min: 10 },
+        { id: 'f2', name: 'Brazilian Coffee', sachets: 0, boxCost: 30.00, boxPrice: 40.00, cupPrice: 6.00, min: 10 },
+        { id: 'f3', name: 'Mocha Latte', sachets: 0, boxCost: 30.00, boxPrice: 40.00, cupPrice: 6.00, min: 10 },
+        { id: 'f4', name: 'Belgian White Chocolate', sachets: 0, boxCost: 30.00, boxPrice: 40.00, cupPrice: 6.00, min: 10 }
       ],
       packaging: [
-        { id: 'k1', name: 'Cawan (Cup)', qty: 100, cost: 0.25, min: 20 },
-        { id: 'k2', name: 'Penutup (Lid)', qty: 100, cost: 0.10, min: 20 },
-        { id: 'k3', name: 'Straw', qty: 100, cost: 0.05, min: 20 }
+        { id: 'k1', name: 'Cawan', qty: 0, cost: 0.25, min: 20 },
+        { id: 'k2', name: 'Penutup Cawan', qty: 0, cost: 0.10, min: 20 },
+        { id: 'k3', name: 'Straw', qty: 0, cost: 0.05, min: 20 }
       ],
       sales: [],
       expenses: []
@@ -769,9 +780,12 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.flavors) && Array.isArray(parsed.packaging)) {
-            parsed.sales = Array.isArray(parsed.sales) ? parsed.sales : [];
-            parsed.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
-            return parsed;
+            return {
+              ...clone(DEFAULT_DATA),
+              ...parsed,
+              sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+              expenses: Array.isArray(parsed.expenses) ? parsed.expenses : []
+            };
           }
         }
       } catch (e) {}
@@ -1727,7 +1741,7 @@
         const totalCupCost = sachet2Cost + packTotal;
         const cupMargin = Number(sampleFlavor.cupPrice || 0) - totalCupCost;
         document.getElementById('cup-calc-body').innerHTML = `
-          <div class="flex justify-between"><span>2 Sachet (${escapeHtml(sampleFlavor.name)})</span><strong>${fmtRM(sachet2Cost)}</strong></div>
+          <div class="flex justify-between"><span>${SACHETS_PER_CUP} Sachet (${escapeHtml(sampleFlavor.name)})</span><strong>${fmtRM(sachet2Cost)}</strong></div>
           <div class="flex justify-between"><span>Packaging (Cawan + Penutup + Straw)</span><strong>${fmtRM(packTotal)}</strong></div>
           <div class="border-t border-white/20 pt-1.5 mt-1.5 flex justify-between text-sm">
             <span class="font-bold">Jumlah Modal / Cawan</span>
@@ -1779,6 +1793,10 @@
       if (db.sachetsPerCup) SACHETS_PER_CUP = Number(db.sachetsPerCup);
       const headerShop = document.getElementById('header-shop-name');
       if (headerShop) headerShop.textContent = db.shopName || 'Fikah Belgian';
+      const modeCupBtn = document.getElementById('mode-cup-btn');
+      const modeBoxBtn = document.getElementById('mode-box-btn');
+      if (modeCupBtn) modeCupBtn.textContent = `Cawan (${SACHETS_PER_CUP})`;
+      if (modeBoxBtn) modeBoxBtn.textContent = `Kotak (${SACHETS_PER_BOX})`;
 
       // Dashboard Totals
       const totalSales = db.sales.reduce((sum, x) => sum + Number(x.price || 0), 0);
